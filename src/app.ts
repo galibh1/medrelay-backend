@@ -1,13 +1,22 @@
 import express from "express";
 import type { Application } from "express";
 import cors from "cors";
-import helmet from "helmet";
+import helmetImport from "helmet";
+import type { RequestHandler } from "express";
 
 import { env } from "./app/config/env.js";
 import { globalRateLimiter } from "./app/middleware/rateLimiter.js";
 import router from "./app/routes/index.js";
 import { notFound } from "./app/middleware/notFound.js";
 import { globalErrorHandler } from "./app/middleware/globalErrorHandler.js";
+
+type HelmetFactory = () => RequestHandler;
+
+function resolveHelmet(value: HelmetFactory | { default: HelmetFactory }): HelmetFactory {
+  return typeof value === "function" ? value : value.default;
+}
+
+const helmet = resolveHelmet(helmetImport);
 
 const app: Application = express();
 
