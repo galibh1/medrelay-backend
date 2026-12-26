@@ -6,6 +6,8 @@ import helmet from "helmet";
 import { env } from "./app/config/env.js";
 import { globalRateLimiter } from "./app/middleware/rateLimiter.js";
 import router from "./app/routes/index.js";
+import { notFound } from "./app/middleware/notFound.js";
+import { globalErrorHandler } from "./app/middleware/globalErrorHandler.js";
 
 const app: Application = express();
 
@@ -34,5 +36,8 @@ app.use(
 );
 
 app.use("/api/v1", router);
+
+app.use(notFound);
+app.use(globalErrorHandler);
 
 export default app;

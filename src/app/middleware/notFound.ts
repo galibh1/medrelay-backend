@@ -1,0 +1,13 @@
+import type { RequestHandler } from "express";
+import { AppError } from "../errors/AppError.js";
+
+export const notFound: RequestHandler = (_req, _res, next) => {
+  next(
+    new AppError(404, "Route not found", [
+      {
+        path: "route",
+        message: "The requested endpoint does not exist",
+      },
+    ]),
+  );
+};
