@@ -1,12 +1,37 @@
 import express from "express";
 import type { Application } from "express";
+import cors from "cors";
+import helmet from "helmet";
+
+import { env } from "./app/config/env.js";
+import { globalRateLimiter } from "./app/middleware/rateLimiter.js";
 import router from "./app/routes/index.js";
 
 const app: Application = express();
 
 app.disable("x-powered-by");
 
+app.use(helmet());
+
+app.use(
+  cors({
+    origin: [env.CLIENT_URL],
+    credentials: true,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+  }),
+);
+
+app.use("/api/v1", globalRateLimiter);
+
 app.use(express.json({ limit: "100kb" }));
+
+app.use(
+  express.urlencoded({
+    extended: false,
+    limit: "100kb",
+  }),
+);
 
 app.use("/api/v1", router);
 
