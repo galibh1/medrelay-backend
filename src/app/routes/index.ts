@@ -1,3 +1,4 @@
+import { ambulanceRoutes } from "../modules/ambulance/ambulance.route.js";
 import { adminRoutes } from "../modules/admin/admin.route.js";
 import { sessionRoutes, userRoutes } from "../modules/auth/session.routes.js";
 import { AuthRoutes } from "../modules/auth/auth.route.js";
@@ -11,5 +12,6 @@ router.use("/auth", AuthRoutes);
 router.use("/auth", sessionRoutes);
 router.use("/users", userRoutes);
 router.use("/admin", adminRoutes);
+router.use("/ambulances", ambulanceRoutes);
 
 export default router;
