@@ -1,3 +1,4 @@
+import { tripRoutes } from "../modules/trip/trip.route.js";
 import { dispatchRoutes } from "../modules/dispatch/dispatch.route.js";
 import { emergencyRoutes } from "../modules/emergency/emergency.route.js";
 import { hospitalRoutes } from "../modules/hospital/hospital.route.js";
@@ -21,5 +22,6 @@ router.use("/drivers", driverRoutes);
 router.use("/hospitals", hospitalRoutes);
 router.use("/emergencies", emergencyRoutes);
 router.use("/dispatches", dispatchRoutes);
+router.use("/trips", tripRoutes);
 
 export default router;
