@@ -1,3 +1,4 @@
+import { recommend } from "./matching.service.js";
 import { Router } from "express";
 import { requireAuth, type ProtectedHandler } from "../auth/session.routes.js";
 import { requireRole } from "../../middleware/requireRole.js";
@@ -40,3 +41,7 @@ emergencyRoutes.get("/me", patient, list);
 emergencyRoutes.get("/:id", either, detail);
 emergencyRoutes.patch("/:id/priority", admin, priority);
 emergencyRoutes.patch("/:id/cancel", either, cancel);
+emergencyRoutes.get("/:id/recommendations", admin, async (req, res) => {
+  const data = await recommend(req.params.id, req.query);
+  res.json({ success: true, message: "Ambulance recommendations retrieved", data });
+});
