@@ -23,19 +23,313 @@ enum UserStatus {
 }
 
 model User {
-  id              String     @id @default(uuid()) @db.Uuid
-  name            String     @db.VarChar(100)
-  email           String     @unique @db.VarChar(254)
-  passwordHash    String?
-  phone           String?    @db.VarChar(20)
-  role            Role       @default(PATIENT)
-  status          UserStatus @default(ACTIVE)
-  isEmailVerified Boolean    @default(false)
-  deletedAt       DateTime?  @db.Timestamptz(3)
-  createdAt       DateTime   @default(now()) @db.Timestamptz(3)
-  updatedAt       DateTime   @updatedAt @db.Timestamptz(3)
+  id                String             @id @default(uuid()) @db.Uuid
+  name              String             @db.VarChar(100)
+  email             String             @unique @db.VarChar(254)
+  passwordHash      String?
+  phone             String?            @db.VarChar(20)
+  role              Role               @default(PATIENT)
+  status            UserStatus         @default(ACTIVE)
+  isEmailVerified   Boolean            @default(false)
+  deletedAt         DateTime?          @db.Timestamptz(3)
+  createdAt         DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime           @updatedAt @db.Timestamptz(3)
+  oauthAccounts     OAuthAccount[]
+  sessions          RefreshSession[]
+  driverProfile     DriverProfile?
+  emergencies       EmergencyRequest[]
+  dispatchesCreated Dispatch[]
+  auditLogs         AuditLog[]
 
   @@index([role, status])
   @@index([createdAt])
   @@map("users")
+}
+
+enum DriverStatus {
+  OFFLINE
+  AVAILABLE
+  RESERVED
+  ON_TRIP
+}
+
+enum AmbulanceStatus {
+  AVAILABLE
+  RESERVED
+  ON_TRIP
+  MAINTENANCE
+  INACTIVE
+}
+
+enum AmbulanceType {
+  BASIC
+  ADVANCED
+  ICU
+}
+
+enum Priority {
+  CRITICAL
+  HIGH
+  MEDIUM
+  LOW
+}
+
+enum EmergencyStatus {
+  PENDING
+  PRIORITIZED
+  DISPATCHED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum DispatchStatus {
+  ASSIGNED
+  ACCEPTED
+  REJECTED
+  CANCELLED
+  COMPLETED
+}
+
+enum TripStatus {
+  ASSIGNED
+  EN_ROUTE_TO_PICKUP
+  ARRIVED_AT_PICKUP
+  PATIENT_PICKED_UP
+  EN_ROUTE_TO_HOSPITAL
+  ARRIVED_AT_HOSPITAL
+  COMPLETED
+  CANCELLED
+}
+
+enum InvoiceStatus {
+  UNPAID
+  PAID
+  REFUNDED
+}
+
+enum PaymentStatus {
+  PENDING
+  PROCESSING
+  PAID
+  FAILED
+  EXPIRED
+  REFUNDED
+}
+
+model OAuthAccount {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  provider  String
+  subject   String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([provider, subject])
+  @@unique([userId, provider])
+  @@map("oauth_accounts")
+}
+
+model RefreshSession {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  familyId  String    @db.Uuid
+  tokenHash String    @unique
+  expiresAt DateTime  @db.Timestamptz(3)
+  revokedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([familyId])
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+  @@map("refresh_sessions")
+}
+
+model DriverProfile {
+  userId        String       @id @db.Uuid
+  user          User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+  licenseNumber String       @unique
+  ambulanceId   String?      @unique @db.Uuid
+  ambulance     Ambulance?   @relation(fields: [ambulanceId], references: [id], onDelete: Restrict)
+  status        DriverStatus @default(OFFLINE)
+  latitude      Float?
+  longitude     Float?
+  locatedAt     DateTime?    @db.Timestamptz(3)
+  dispatches    Dispatch[]
+  createdAt     DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime     @updatedAt @db.Timestamptz(3)
+
+  @@index([status, locatedAt])
+  @@map("driver_profiles")
+}
+
+model Ambulance {
+  id           String          @id @default(uuid()) @db.Uuid
+  registration String          @unique
+  type         AmbulanceType
+  status       AmbulanceStatus @default(INACTIVE)
+  driver       DriverProfile?
+  dispatches   Dispatch[]
+  deletedAt    DateTime?       @db.Timestamptz(3)
+  createdAt    DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime        @updatedAt @db.Timestamptz(3)
+
+  @@index([status, type])
+  @@map("ambulances")
+}
+
+model Hospital {
+  id        String    @id @default(uuid()) @db.Uuid
+  name      String
+  address   String
+  latitude  Float
+  longitude Float
+  isActive  Boolean   @default(true)
+  trips     Trip[]
+  deletedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([isActive, name])
+  @@map("hospitals")
+}
+
+model EmergencyRequest {
+  id                 String          @id @default(uuid()) @db.Uuid
+  patientId          String          @db.Uuid
+  patient            User            @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  pickupAddress      String
+  latitude           Float
+  longitude          Float
+  contactNumber      String
+  description        String
+  requiredType       AmbulanceType?
+  priority           Priority?
+  status             EmergencyStatus @default(PENDING)
+  cancellationReason String?
+  dispatches         Dispatch[]
+  createdAt          DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime        @updatedAt @db.Timestamptz(3)
+
+  @@index([patientId, createdAt])
+  @@index([status, priority, createdAt])
+  @@map("emergency_requests")
+}
+
+model Dispatch {
+  id          String           @id @default(uuid()) @db.Uuid
+  emergencyId String           @db.Uuid
+  emergency   EmergencyRequest @relation(fields: [emergencyId], references: [id], onDelete: Restrict)
+  driverId    String           @db.Uuid
+  driver      DriverProfile    @relation(fields: [driverId], references: [userId], onDelete: Restrict)
+  ambulanceId String           @db.Uuid
+  ambulance   Ambulance        @relation(fields: [ambulanceId], references: [id], onDelete: Restrict)
+  adminId     String           @db.Uuid
+  admin       User             @relation(fields: [adminId], references: [id], onDelete: Restrict)
+  status      DispatchStatus   @default(ASSIGNED)
+  assignedAt  DateTime         @default(now()) @db.Timestamptz(3)
+  respondedAt DateTime?        @db.Timestamptz(3)
+  endedAt     DateTime?        @db.Timestamptz(3)
+  reason      String?
+  trip        Trip?
+
+  @@index([driverId, assignedAt])
+  @@index([ambulanceId, assignedAt])
+  @@index([emergencyId, assignedAt])
+  @@index([status, assignedAt])
+  @@map("dispatches")
+}
+
+model Trip {
+  id          String              @id @default(uuid()) @db.Uuid
+  dispatchId  String              @unique @db.Uuid
+  dispatch    Dispatch            @relation(fields: [dispatchId], references: [id], onDelete: Restrict)
+  hospitalId  String?             @db.Uuid
+  hospital    Hospital?           @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+  status      TripStatus          @default(ASSIGNED)
+  history     TripStatusHistory[]
+  invoice     Invoice?
+  createdAt   DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime            @updatedAt @db.Timestamptz(3)
+  completedAt DateTime?           @db.Timestamptz(3)
+
+  @@index([status, createdAt])
+  @@index([hospitalId])
+  @@map("trips")
+}
+
+model TripStatusHistory {
+  id        String     @id @default(uuid()) @db.Uuid
+  tripId    String     @db.Uuid
+  trip      Trip       @relation(fields: [tripId], references: [id], onDelete: Restrict)
+  status    TripStatus
+  createdAt DateTime   @default(now()) @db.Timestamptz(3)
+
+  @@unique([tripId, status])
+  @@index([tripId, createdAt])
+  @@map("trip_status_history")
+}
+
+model Invoice {
+  id          String        @id @default(uuid()) @db.Uuid
+  tripId      String        @unique @db.Uuid
+  trip        Trip          @relation(fields: [tripId], references: [id], onDelete: Restrict)
+  amountMinor Int
+  currency    String        @db.Char(3)
+  status      InvoiceStatus @default(UNPAID)
+  payments    Payment[]
+  createdAt   DateTime      @default(now()) @db.Timestamptz(3)
+  paidAt      DateTime?     @db.Timestamptz(3)
+
+  @@index([status, createdAt])
+  @@map("invoices")
+}
+
+model Payment {
+  id                String               @id @default(uuid()) @db.Uuid
+  invoiceId         String               @db.Uuid
+  invoice           Invoice              @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  amountMinor       Int
+  currency          String               @db.Char(3)
+  status            PaymentStatus        @default(PENDING)
+  idempotencyKey    String               @unique
+  checkoutSessionId String?              @unique
+  paymentIntentId   String?              @unique
+  expiresAt         DateTime?            @db.Timestamptz(3)
+  createdAt         DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime             @updatedAt @db.Timestamptz(3)
+  events            StripeWebhookEvent[]
+
+  @@index([invoiceId, createdAt])
+  @@index([status, createdAt])
+  @@map("payments")
+}
+
+model StripeWebhookEvent {
+  eventId     String    @id
+  eventType   String
+  paymentId   String?   @db.Uuid
+  payment     Payment?  @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  receivedAt  DateTime  @default(now()) @db.Timestamptz(3)
+  processedAt DateTime? @db.Timestamptz(3)
+
+  @@index([paymentId])
+  @@map("stripe_webhook_events")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String?  @db.Uuid
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  action     String
+  entityType String
+  entityId   String
+  metadata   Json?
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([actorId, createdAt])
+  @@index([entityType, entityId, createdAt])
+  @@index([createdAt])
+  @@map("audit_logs")
 }
