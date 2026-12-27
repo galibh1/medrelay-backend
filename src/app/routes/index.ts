@@ -1,3 +1,4 @@
+import { sessionRoutes, userRoutes } from "../modules/auth/session.routes.js";
 import { AuthRoutes } from "../modules/auth/auth.route.js";
 import { Router } from "express";
 import { HealthRoutes } from "../modules/health/health.route.js";
@@ -6,5 +7,7 @@ const router = Router();
 
 router.use("/health", HealthRoutes);
 router.use("/auth", AuthRoutes);
+router.use("/auth", sessionRoutes);
+router.use("/users", userRoutes);
 
 export default router;

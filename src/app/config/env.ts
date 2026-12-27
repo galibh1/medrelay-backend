@@ -7,6 +7,7 @@ if (existsSync(".env")) {
 }
 
 const envSchema = z.object({
+  JWT_ACCESS_SECRET: z.string().regex(/^[a-f0-9]{64}$/),
   NODE_ENV: z.enum(["development", "production", "test"]),
   PORT: z.coerce.number().int().min(1).max(65535),
   CLIENT_URL: z.url().refine((value) => {
