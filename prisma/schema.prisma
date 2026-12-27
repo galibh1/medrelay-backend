@@ -1,0 +1,41 @@
+generator client {
+  provider               = "prisma-client"
+  output                 = "../src/generated/prisma"
+  moduleFormat           = "esm"
+  generatedFileExtension = "ts"
+  importFileExtension    = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  PATIENT
+  DRIVER
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+model User {
+  id              String     @id @default(uuid()) @db.Uuid
+  name            String     @db.VarChar(100)
+  email           String     @unique @db.VarChar(254)
+  passwordHash    String?
+  phone           String?    @db.VarChar(20)
+  role            Role       @default(PATIENT)
+  status          UserStatus @default(ACTIVE)
+  isEmailVerified Boolean    @default(false)
+  deletedAt       DateTime?  @db.Timestamptz(3)
+  createdAt       DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime   @updatedAt @db.Timestamptz(3)
+
+  @@index([role, status])
+  @@index([createdAt])
+  @@map("users")
+}
