@@ -1,3 +1,4 @@
+import { adminRoutes } from "../modules/admin/admin.route.js";
 import { sessionRoutes, userRoutes } from "../modules/auth/session.routes.js";
 import { AuthRoutes } from "../modules/auth/auth.route.js";
 import { Router } from "express";
@@ -9,5 +10,6 @@ router.use("/health", HealthRoutes);
 router.use("/auth", AuthRoutes);
 router.use("/auth", sessionRoutes);
 router.use("/users", userRoutes);
+router.use("/admin", adminRoutes);
 
 export default router;

@@ -17,7 +17,7 @@ const privateResponse: RequestHandler = (_req, res, next) => {
 };
 
 type AuthLocals = { identity: Awaited<ReturnType<typeof authenticate>> };
-type ProtectedHandler = RequestHandler<
+export type ProtectedHandler = RequestHandler<
   Record<string, string>,
   unknown,
   unknown,
