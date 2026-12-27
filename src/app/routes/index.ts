@@ -1,3 +1,4 @@
+import { hospitalRoutes } from "../modules/hospital/hospital.route.js";
 import { driverRoutes } from "../modules/driver/driver.route.js";
 import { ambulanceRoutes } from "../modules/ambulance/ambulance.route.js";
 import { adminRoutes } from "../modules/admin/admin.route.js";
@@ -15,5 +16,6 @@ router.use("/users", userRoutes);
 router.use("/admin", adminRoutes);
 router.use("/ambulances", ambulanceRoutes);
 router.use("/drivers", driverRoutes);
+router.use("/hospitals", hospitalRoutes);
 
 export default router;
