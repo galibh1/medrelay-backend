@@ -39,7 +39,7 @@ export async function changeStatus(actorId: string, sid: string, id: unknown, bo
             throw new AppError(409, "Resolve the active dispatch before disabling this driver");
           await tx.driverProfile.updateMany({
             where: { userId: targetId },
-            data: { status: "OFFLINE", locatedAt: null },
+            data: { status: "OFFLINE", latitude: null, longitude: null, locatedAt: null },
           });
         }
         await tx.refreshSession.updateMany({
