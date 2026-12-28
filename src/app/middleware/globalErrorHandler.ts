@@ -89,6 +89,20 @@ export const globalErrorHandler: ErrorRequestHandler = (error: unknown, req, res
   }
 
   if (statusCode >= 500) {
+    // Development-only Prisma diagnostics.
+    if (
+      env.NODE_ENV === "development" &&
+      error instanceof Error &&
+      "code" in error &&
+      typeof error.code === "string" &&
+      /^P\d{4}$/.test(error.code)
+    ) {
+      console.error("DATABASE DIAGNOSTIC", {
+        name: error.name,
+        code: error.code,
+      });
+    }
+
     console.error("Unhandled server error", {
       method: req.method,
       errorType: error instanceof Error ? error.name : "UnknownError",
