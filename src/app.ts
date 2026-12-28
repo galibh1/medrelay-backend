@@ -6,7 +6,7 @@ import helmetImport from "helmet";
 import type { RequestHandler } from "express";
 
 import { env } from "./app/config/env.js";
-import { globalRateLimiter } from "./app/middleware/rateLimiter.js";
+import { globalRateLimiter, onVercel } from "./app/middleware/rateLimiter.js";
 import router from "./app/routes/index.js";
 import { notFound } from "./app/middleware/notFound.js";
 import { globalErrorHandler } from "./app/middleware/globalErrorHandler.js";
@@ -22,6 +22,8 @@ const helmet = resolveHelmet(helmetImport);
 const app: Application = express();
 
 app.disable("x-powered-by");
+
+if (onVercel) app.set("trust proxy", 1);
 
 app.use(helmet());
 
@@ -39,6 +41,7 @@ app.post(
   express.raw({ type: "application/json", limit: "256kb" }),
   webhook,
 );
+
 app.use("/api/v1", globalRateLimiter);
 
 app.use(express.json({ limit: "100kb" }));
