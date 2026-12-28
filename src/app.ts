@@ -1,3 +1,4 @@
+import { webhook } from "./app/modules/payment/payment.route.js";
 import express from "express";
 import type { Application } from "express";
 import cors from "cors";
@@ -33,6 +34,11 @@ app.use(
   }),
 );
 
+app.post(
+  "/api/v1/payments/webhook",
+  express.raw({ type: "application/json", limit: "256kb" }),
+  webhook,
+);
 app.use("/api/v1", globalRateLimiter);
 
 app.use(express.json({ limit: "100kb" }));

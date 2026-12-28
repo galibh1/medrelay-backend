@@ -1,3 +1,4 @@
+import { paymentRoutes, adminPayments } from "../modules/payment/payment.route.js";
 import { tripRoutes } from "../modules/trip/trip.route.js";
 import { dispatchRoutes } from "../modules/dispatch/dispatch.route.js";
 import { emergencyRoutes } from "../modules/emergency/emergency.route.js";
@@ -16,6 +17,8 @@ router.use("/health", HealthRoutes);
 router.use("/auth", AuthRoutes);
 router.use("/auth", sessionRoutes);
 router.use("/users", userRoutes);
+router.use("/payments", paymentRoutes);
+router.use("/admin/payments", adminPayments);
 router.use("/admin", adminRoutes);
 router.use("/ambulances", ambulanceRoutes);
 router.use("/drivers", driverRoutes);
