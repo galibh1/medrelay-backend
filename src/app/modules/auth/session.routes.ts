@@ -1,3 +1,5 @@
+import { prisma } from "../../lib/prisma.js";
+import { AppError } from "../../errors/AppError.js";
 import { Router } from "express";
 import type { RequestHandler } from "express";
 import { z } from "zod";
@@ -64,3 +66,40 @@ const updatePassword: ProtectedHandler = async (req, res) => {
 sessionRoutes.post("/logout", requireAuth, endSession);
 userRoutes.get("/me", requireAuth, profile);
 userRoutes.patch("/change-password", requireAuth, updatePassword);
+
+const edits = registerSchema
+  .pick({ name: true, phone: true })
+  .partial()
+  .refine((v) => v.name !== undefined || v.phone !== undefined, "Provide name or phone");
+const editProfile: ProtectedHandler = async (req, res) => {
+  const input = edits.parse(req.body);
+  const { userId, sid } = res.locals.identity;
+  const data = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId}::uuid FOR UPDATE`;
+    const rows = await tx.user.updateManyAndReturn({
+      where: {
+        id: userId,
+        status: "ACTIVE",
+        deletedAt: null,
+        sessions: { some: { id: sid, revokedAt: null, expiresAt: { gt: new Date() } } },
+      },
+      data: input,
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        role: true,
+        isEmailVerified: true,
+        createdAt: true,
+      },
+    });
+    if (!rows[0]) throw new AppError(401, "Invalid or expired session");
+    await tx.auditLog.create({
+      data: { actorId: userId, action: "PROFILE_UPDATED", entityType: "User", entityId: userId },
+    });
+    return rows[0];
+  });
+  res.json({ success: true, message: "Profile updated", data });
+};
+userRoutes.patch("/me", requireAuth, editProfile);
