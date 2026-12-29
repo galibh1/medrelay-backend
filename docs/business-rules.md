@@ -255,4 +255,4 @@ Redirect URLs cannot establish payment success.
 ## Implementation Status
 
 These rules define the intended application behavior.
-Implementation and integration testing remain pending.
+See the API registry and submission checklist for implementation scope and verification steps.
