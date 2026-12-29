@@ -36,6 +36,7 @@ model User {
   updatedAt         DateTime           @updatedAt @db.Timestamptz(3)
   oauthAccounts     OAuthAccount[]
   sessions          RefreshSession[]
+  authTokens        AuthToken[]
   driverProfile     DriverProfile?
   emergencies       EmergencyRequest[]
   dispatchesCreated Dispatch[]
@@ -332,4 +333,34 @@ model AuditLog {
   @@index([entityType, entityId, createdAt])
   @@index([createdAt])
   @@map("audit_logs")
+}
+
+enum AuthTokenPurpose {
+  VERIFY_EMAIL
+  RESET_PASSWORD
+}
+
+model AuthToken {
+  id        String           @id @default(uuid()) @db.Uuid
+  userId    String           @db.Uuid
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purpose   AuthTokenPurpose
+  email     String           @db.VarChar(254)
+  tokenHash String           @unique @db.Char(64)
+  expiresAt DateTime         @db.Timestamptz(3)
+  usedAt    DateTime?        @db.Timestamptz(3)
+  createdAt DateTime         @default(now()) @db.Timestamptz(3)
+
+  @@unique([userId, purpose])
+  @@index([expiresAt])
+  @@map("auth_tokens")
+}
+
+model AuthRateBucket {
+  key       String   @id @db.Char(64)
+  hits      Int
+  expiresAt DateTime @db.Timestamptz(3)
+
+  @@index([expiresAt])
+  @@map("auth_rate_buckets")
 }

@@ -40,6 +40,47 @@
 - Ownership checks are required alongside role checks.
 - Users cannot access another patient record without authorization.
 
+## Email Verification Policy
+
+### Account Registration
+
+- Password-based public registration creates a PATIENT account.
+- Newly registered password accounts start with an unverified email.
+- Google registration requires a verified Google email.
+- Google registration cannot automatically link an existing account by email.
+
+### Emergency Accessibility
+
+- Authenticated patients may request emergency assistance regardless of email verification status.
+- Email verification must not prevent authorized emergency tracking or cancellation.
+- Existing role, ownership and account status restrictions remain mandatory.
+
+### Account Security
+
+- Password recovery requires an active account with a verified email and an existing password.
+- Google-only accounts cannot use password recovery.
+- Verification tokens expire after 24 hours.
+- Password recovery tokens expire after 15 minutes.
+- Authentication tokens must be stored as cryptographic hashes.
+- Authentication tokens are single-use and purpose-specific.
+- Replacement tokens invalidate previously issued tokens of the same purpose.
+- Successful password resets revoke all existing authentication sessions.
+- Authenticated password changes invalidate outstanding password reset tokens.
+- Verification and recovery email requests have a 60-second account cooldown.
+
+### Privacy and Authorization
+
+- Email verification does not grant additional roles or resource ownership.
+- Sensitive records must never be emailed to unverified addresses.
+- Email verification alone does not authorize disclosure of medical information.
+- Authentication responses must not expose password hashes or verification codes.
+- Recovery and verification resend responses must avoid disclosing account eligibility.
+
+### Payment Accessibility
+
+- Authorized patients may access their own invoices and initiate payment regardless of email verification status.
+- Payment ownership, amount validation and webhook verification remain mandatory.
+
 ## Emergency Status
 
 | Current     | Next        | Actor            | Condition                       |

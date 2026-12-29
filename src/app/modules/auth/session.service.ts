@@ -1,3 +1,5 @@
+import { auditAuth } from "./authAudit.js";
+import { invalidateAuthTokens } from "./authToken.service.js";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { SignJWT, jwtVerify } from "jose";
 import { z } from "zod";
@@ -113,6 +115,7 @@ export async function login(email: string, password: string) {
 
     const tokens = await issue(tx, user.id, randomUUID(), new Date(Date.now() + 604800000));
 
+    await auditAuth(tx, "LOGIN_SUCCESS", user.id);
     return {
       user: current,
       ...tokens,
@@ -122,7 +125,7 @@ export async function login(email: string, password: string) {
 
 // Revoke all refresh sessions belonging to a token family.
 async function revoke(tx: Tx, familyId: string) {
-  await tx.refreshSession.updateMany({
+  return tx.refreshSession.updateMany({
     where: {
       familyId,
       revokedAt: null,
@@ -154,7 +157,11 @@ export async function rotate(token: string) {
     if (!row) return null;
 
     if (row.revokedAt || row.expiresAt.getTime() <= Date.now()) {
-      await revoke(tx, row.familyId);
+      const revoked = await revoke(tx, row.familyId);
+      // Only report reuse when a newer, still-live family member was revoked.
+      if (row.revokedAt && row.expiresAt.getTime() > Date.now() && revoked.count > 0) {
+        await auditAuth(tx, "REFRESH_TOKEN_REUSE_DETECTED", row.userId);
+      }
       return null;
     }
 
@@ -246,7 +253,8 @@ export async function logout({ userId, sid }: Identity) {
     });
 
     if (row) {
-      await revoke(tx, row.familyId);
+      const revoked = await revoke(tx, row.familyId);
+      if (revoked.count) await auditAuth(tx, "LOGOUT", userId);
     }
   });
 }
@@ -292,6 +300,8 @@ export async function changePassword(
     });
 
     if (updated.count !== 1) throw denied();
+    await auditAuth(tx, "PASSWORD_CHANGED", userId);
+    await invalidateAuthTokens(tx, userId, "RESET_PASSWORD");
 
     await tx.refreshSession.updateMany({
       where: {
@@ -384,6 +394,9 @@ export async function googleLogin(subject: string, email: string, name: string) 
 
         const tokens = await issue(tx, user.id, randomUUID(), new Date(Date.now() + 604800000));
 
+        stage = "audit";
+        if (!link) await auditAuth(tx, "PATIENT_REGISTERED", user.id);
+        await auditAuth(tx, "GOOGLE_LOGIN_SUCCESS", user.id);
         stage = "commit";
 
         return {

@@ -6,6 +6,8 @@ import helmetImport from "helmet";
 import type { RequestHandler } from "express";
 
 import { env } from "./app/config/env.js";
+import { authGuard } from "./app/middleware/authGuard.js";
+import { sharedAuthGuard } from "./app/middleware/sharedAuthGuard.js";
 import { globalRateLimiter, onVercel } from "./app/middleware/rateLimiter.js";
 import router from "./app/routes/index.js";
 import { notFound } from "./app/middleware/notFound.js";
@@ -26,6 +28,7 @@ app.disable("x-powered-by");
 if (onVercel) app.set("trust proxy", 1);
 
 app.use(helmet());
+app.use("/api/v1", authGuard);
 
 app.use(
   cors({
@@ -52,6 +55,10 @@ app.use(
     limit: "100kb",
   }),
 );
+
+if (env.NODE_ENV === "production" || process.env.SHARED_AUTH_LIMITS === "1") {
+  app.use("/api/v1", sharedAuthGuard);
+}
 
 app.use("/api/v1", router);
 
