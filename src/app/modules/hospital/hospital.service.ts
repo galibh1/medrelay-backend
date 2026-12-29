@@ -32,16 +32,17 @@ export async function list(query: unknown, admin: boolean) {
     where.OR = [{ name: match }, { address: match }];
   }
   const [total, data] = await prisma.$transaction(
-    [
-      prisma.hospital.count({ where }),
-      prisma.hospital.findMany({
+    async (tx) => {
+      const total = await tx.hospital.count({ where });
+      const data = await tx.hospital.findMany({
         where,
         orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         skip: (page - 1) * limit,
         take: limit,
-      }),
-    ],
-    { isolationLevel: "RepeatableRead" },
+      });
+      return [total, data] as const;
+    },
+    { isolationLevel: "RepeatableRead", maxWait: 15000, timeout: 10000 },
   );
   return { meta: { page, limit, total, totalPages: Math.ceil(total / limit) }, data };
 }

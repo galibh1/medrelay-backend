@@ -1,3 +1,4 @@
+import { cachedDirectory, invalidateDirectory } from "./directoryCache.js";
 import { Router } from "express";
 import { requireAuth, type ProtectedHandler } from "../auth/session.routes.js";
 import { requireRole } from "../../middleware/requireRole.js";
@@ -11,6 +12,7 @@ hospitalRoutes.use((_req, res, next) => {
 }, requireAuth);
 const create: ProtectedHandler = async (req, res) => {
   const data = await directory.add(res.locals.identity.userId, req.body);
+  await invalidateDirectory();
   res.status(201).json({ success: true, message: "Hospital created", data });
 };
 const get: ProtectedHandler = async (req, res) => {
@@ -20,15 +22,23 @@ const get: ProtectedHandler = async (req, res) => {
 };
 const edit: ProtectedHandler = async (req, res) => {
   const data = await directory.update(res.locals.identity.userId, req.params.id, req.body);
+  await invalidateDirectory();
   res.json({ success: true, message: "Hospital updated", data });
 };
 const remove: ProtectedHandler = async (req, res) => {
   await directory.remove(res.locals.identity.userId, req.params.id);
+  await invalidateDirectory();
   res.json({ success: true, message: "Hospital deleted", data: null });
 };
 hospitalRoutes.post("/", admin, create);
 const list: ProtectedHandler = async (req, res) => {
-  const result = await directory.list(req.query, res.locals.identity.user.role === "ADMIN");
+  const isAdmin = res.locals.identity.user.role === "ADMIN";
+  const read = () => directory.list(req.query, isAdmin);
+  const { result, status } =
+    !isAdmin && Object.keys(req.query).length === 0
+      ? await cachedDirectory(read)
+      : { result: await read(), status: "BYPASS" };
+  res.set("X-Directory-Cache", status);
   res.json({ success: true, message: "Hospitals retrieved successfully", ...result });
 };
 hospitalRoutes.get("/", list);
