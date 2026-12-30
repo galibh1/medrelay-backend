@@ -1,6 +1,6 @@
 # MedRelay — Emergency Ambulance Dispatch System
 
-[Live health check](https://medrelay-backend.vercel.app/api/v1/health) · [API registry](docs/api.md) · [Postman collection](docs/postman/MedRelay.postman_collection.json) · [Permissions and states](docs/business-rules.md) · [Submission guide](docs/submission.md)
+[Live health check](https://medrelay-backend.vercel.app/api/v1/health) · [Public API Documentation](https://www.postman.com/galib-8590481/medrelay-public-api-documentation/documentation/44251777-7866ac2c-9506-4d86-8899-df09322aedff) · [API registry](docs/api.md) · [Postman collection](docs/postman/MedRelay.postman_collection.json) · [Permissions and states](docs/business-rules.md) · [Submission guide](docs/submission.md)
 
 MedRelay is a coursework sandbox. A patient requests transport, an administrator triages and allocates a vehicle, and a driver records pickup and delivery. The central problem is preventing two dispatchers from allocating the same resource while keeping payment off the emergency response path. Do not use this demo for real emergencies or patient records.
 

@@ -30,6 +30,6 @@ Publish the sanitized collection through Postman documentation. Add redacted res
 - Project — MedRelay — Emergency Ambulance Dispatch System
 - Repository — https://github.com/galibh1/medrelay-backend
 - Live API — https://medrelay-backend.vercel.app/api/v1/health
-- API docs — enter published Postman URL
+- API docs — [Postman Documentation](https://www.postman.com/galib-8590481/medrelay-public-api-documentation/documentation/44251777-7866ac2c-9506-4d86-8899-df09322aedff)
 - Demo video — enter accessible recording URL
 - Admin email and password — enter dedicated evaluation credentials privately in the portal
