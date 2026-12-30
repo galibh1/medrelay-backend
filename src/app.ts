@@ -39,6 +39,20 @@ app.use(
   }),
 );
 
+// Root API welcome endpoint
+app.get("/", (_req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "Welcome to MedRelay API",
+    description: "Ambulance Emergency Management System",
+    version: "1.0.0",
+    status: "Running",
+    healthCheck: "/api/v1/health",
+    timestamp: new Date().toISOString(),
+  });
+});
+
+// Stripe webhook
 app.post(
   "/api/v1/payments/webhook",
   express.raw({ type: "application/json", limit: "256kb" }),
@@ -60,8 +74,10 @@ if (env.NODE_ENV === "production" || process.env.SHARED_AUTH_LIMITS === "1") {
   app.use("/api/v1", sharedAuthGuard);
 }
 
+// API routes
 app.use("/api/v1", router);
 
+// Error handling
 app.use(notFound);
 app.use(globalErrorHandler);
 
