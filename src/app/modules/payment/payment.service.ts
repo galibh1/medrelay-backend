@@ -18,10 +18,13 @@ function config() {
     process.env.STRIPE_CURRENCY !== "usd"
   )
     throw new AppError(503, "Sandbox payments unavailable");
+  const frontend = process.env.PAYMENT_RETURN_ORIGIN?.replace(/\/$/, "");
+  if (frontend && !/^https:\/\/[\w.-]+$|^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(frontend))
+    throw new AppError(503, "Invalid checkout return origin");
   return {
     stripe: new Stripe(key, { timeout: 10000, maxNetworkRetries: 1 }),
     secret,
-    base: url + "/api/v1/payments",
+    base: frontend ? frontend + "/payment" : url + "/api/v1/payments",
   };
 }
 async function lock(tx: Prisma.TransactionClient, id: string) {
